@@ -1,8 +1,10 @@
 package com.example.crud_employee.controller;
 
-import com.example.crud_employee.model.Employee;
+import com.example.crud_employee.dto.EmployeeRequest;
+import com.example.crud_employee.dto.EmployeeResponse;
 import com.example.crud_employee.service.EmployeeService;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -18,19 +20,20 @@ public class EmployeeController {
     }
 
     @GetMapping
-    public List<Employee> getEmployees() {
-        return employeeService.getEmployees();
+    public ResponseEntity<List<EmployeeResponse>> getEmployees() {
+        return ResponseEntity.ok(employeeService.getEmployees());
     }
 
     @PostMapping
-    public Employee createEmployee(@RequestBody Employee employee) {
-        return employeeService.createEmployee(employee);
+    public ResponseEntity<EmployeeResponse> createEmployee(@RequestBody EmployeeRequest request) {
+        EmployeeResponse response = employeeService.createEmployee(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Employee> getEmployeeById(@PathVariable Long id) {
+    public ResponseEntity<EmployeeResponse> getEmployeeById(@PathVariable Long id) {
 
-        Employee employee = employeeService.getEmployeeById(id);
+        EmployeeResponse employee = employeeService.getEmployeeById(id);
 
         if (employee == null) {
             return ResponseEntity.notFound().build();
@@ -40,11 +43,11 @@ public class EmployeeController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Employee> updateEmployee(
+    public ResponseEntity<EmployeeResponse> updateEmployee(
             @PathVariable Long id,
-            @RequestBody Employee employee) {
+            @RequestBody EmployeeRequest request) {
 
-        Employee updatedEmployee = employeeService.updateEmployee(id, employee);
+        EmployeeResponse updatedEmployee = employeeService.updateEmployee(id, request);
 
         if (updatedEmployee == null) {
             return ResponseEntity.notFound().build();
@@ -55,13 +58,7 @@ public class EmployeeController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteEmployee(@PathVariable Long id) {
-
-        boolean deleted = employeeService.deleteEmployee(id);
-
-        if (!deleted) {
-            return ResponseEntity.notFound().build();
-        }
-
+        employeeService.deleteEmployee(id);
         return ResponseEntity.noContent().build();
     }
 }

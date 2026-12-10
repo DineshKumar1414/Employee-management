@@ -1,54 +1,62 @@
 package com.example.crud_employee.service;
 
+import com.example.crud_employee.dto.EmployeeRequest;
+import com.example.crud_employee.dto.EmployeeResponse;
+import com.example.crud_employee.exception.EmployeeNotFoundException;
 import com.example.crud_employee.model.Employee;
 import com.example.crud_employee.repository.EmployeeRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
+    private final EmployeeMapper employeeMapper;
 
-    public EmployeeService(EmployeeRepository employeeRepository) {
+    public EmployeeService(EmployeeRepository employeeRepository, EmployeeMapper employeeMapper) {
         this.employeeRepository = employeeRepository;
+        this.employeeMapper = employeeMapper;
     }
 
-    public List<Employee> getEmployees() {
-        return employeeRepository.findAll();
+    public List<EmployeeResponse> getEmployees() {
+        return employeeRepository.findAll()
+                .stream()
+                .map(employeeMapper::toResponse)
+                .collect(Collectors.toList());
     }
 
-    public Employee getEmployeeById(Long id) {
-        return employeeRepository.findById(id).orElse(null);
+    public EmployeeResponse getEmployeeById(Long id) {
+        return employeeRepository.findById(id)
+                .map(employeeMapper::toResponse)
+                .orElse(null);
     }
 
-    public Employee createEmployee(Employee employee) {
-        return employeeRepository.save(employee);
+    public EmployeeResponse createEmployee(EmployeeRequest request) {
+        Employee employee = employeeMapper.toEntity(request);
+        Employee savedEmployee = employeeRepository.save(employee);
+        return employeeMapper.toResponse(savedEmployee);
     }
 
-    public Employee updateEmployee(Long id, Employee updatedEmployee) {
-        Employee existingEmployee = getEmployeeById(id);
+    public EmployeeResponse updateEmployee(Long id, EmployeeRequest request) {
+        Employee existingEmployee = employeeRepository.findById(id).orElse(null);
         if (existingEmployee == null) {
             return null;
         }
-        existingEmployee.setName(updatedEmployee.getName());
-        existingEmployee.setEmail(updatedEmployee.getEmail());
-        existingEmployee.setDepartment(updatedEmployee.getDepartment());
-        existingEmployee.setSalary(updatedEmployee.getSalary());
-        return employeeRepository.save(existingEmployee);
+        existingEmployee.setName(request.getName());
+        existingEmployee.setEmail(request.getEmail());
+        existingEmployee.setDepartment(request.getDepartment());
+        existingEmployee.setSalary(request.getSalary());
+        Employee savedEmployee = employeeRepository.save(existingEmployee);
+        return employeeMapper.toResponse(savedEmployee);
     }
 
-    public boolean deleteEmployee(Long id) {
-        Employee existingEmployee = getEmployeeById(id);
-        if (existingEmployee == null) {
-            return false;
+    public void deleteEmployee(Long id) {
+        if (!employeeRepository.existsById(id)) {
+            throw new EmployeeNotFoundException("Employee not found with id: " + id);
         }
-        employeeRepository.delete(existingEmployee);
-        return true;
+        employeeRepository.deleteById(id);
     }
 }
-
-
-
-
