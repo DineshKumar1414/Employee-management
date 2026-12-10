@@ -29,9 +29,11 @@ public class EmployeeService {
     }
 
     public EmployeeResponse getEmployeeById(Long id) {
-        return employeeRepository.findById(id)
-                .map(employeeMapper::toResponse)
-                .orElse(null);
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new EmployeeNotFoundException(
+                        "Employee not found with id: " + id
+                ));
+        return employeeMapper.toResponse(employee);
     }
 
     public EmployeeResponse createEmployee(EmployeeRequest request) {
@@ -41,10 +43,10 @@ public class EmployeeService {
     }
 
     public EmployeeResponse updateEmployee(Long id, EmployeeRequest request) {
-        Employee existingEmployee = employeeRepository.findById(id).orElse(null);
-        if (existingEmployee == null) {
-            return null;
-        }
+        Employee existingEmployee = employeeRepository.findById(id)
+                .orElseThrow(() -> new EmployeeNotFoundException(
+                        "Employee not found with id: " + id
+                ));
         existingEmployee.setName(request.getName());
         existingEmployee.setEmail(request.getEmail());
         existingEmployee.setDepartment(request.getDepartment());
